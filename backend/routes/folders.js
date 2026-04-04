@@ -1,21 +1,18 @@
-const router = require("express").Router()
+const express = require("express");
+const router = express.Router();
 
-let folders = []
+let folders = [];
 
-router.post("/create",(req,res)=>{
+// create folder
+router.post("/create", (req, res) => {
+  const { name } = req.body;
+  folders.push(name);
+  res.send("Folder Created");
+});
 
-const {name} = req.body
+// get folders
+router.get("/", (req, res) => {
+  res.json(folders);
+});
 
-folders.push({name})
-
-res.json("Folder created")
-
-})
-
-router.get("/",(req,res)=>{
-
-res.json(folders)
-
-})
-
-module.exports = router
+module.exports = router;

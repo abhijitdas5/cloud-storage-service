@@ -5,8 +5,27 @@
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.3.1",
+    "mongoose": "^9.3.3",
     "multer": "^2.1.1",
     "pg": "^8.20.0"
-  }
+  },
+  "name": "google-cloud-storage-clone",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/abhijitdas5/google-cloud-storage-clone.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/abhijitdas5/google-cloud-storage-clone/issues"
+  },
+  "homepage": "https://github.com/abhijitdas5/google-cloud-storage-clone#readme"
 }

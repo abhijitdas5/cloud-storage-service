@@ -1,43 +1,36 @@
-// ================= DATABASE =================
-require("./config/db")
+const express = require("express");
+const path = require("path");
+const mongoose = require("mongoose");
+const cors = require("cors");
 
-const express = require("express")
-const cors = require("cors")
-const path = require("path")
+const app = express();
 
-const app = express()
+// middleware
+app.use(express.json());
+app.use(cors());
 
-// ================= MIDDLEWARE =================
-app.use(cors())
-app.use(express.json())
+// DB connect
+mongoose.connect("mongodb://127.0.0.1:27017/cloud_storage")
+.then(() => console.log("MongoDB Connected ✅"))
+.catch(err => console.log(err));
 
-// ================= STATIC FILES =================
+// ⭐ VERY IMPORTANT (ADD THIS)
+app.use(express.static(path.join(__dirname, "frontend")));
 
-// 👉 frontend serve karega
-app.use(express.static(path.join(__dirname, "models/frontend")))
+// uploads access
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// 👉 uploads folder public access (download ke liye)
-app.use("/uploads", express.static(path.join(__dirname, "uploads")))
+// routes
+app.use("/files", require("./routes/files"));
+app.use("/auth", require("./routes/auth"));
+app.use("/folders", require("./routes/folders"));
 
-// ================= ROUTES =================
-
-// 👉 auth (login/register)
-app.use("/auth", require("./routes/auth"))
-
-// 👉 files (upload, get, delete)
-app.use("/files", require("./routes/files"))
-
-// ================= HOME ROUTE =================
-
-// 👉 index page open hoga
+// test route
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "models/frontend/index.html"))
-})
+  res.send("Server Working ✅");
+});
 
-// ================= SERVER START =================
-
-const PORT = 5000
-
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`)
-})
+// start server
+app.listen(5000, () => {
+  console.log("Server running at http://localhost:5000");
+});

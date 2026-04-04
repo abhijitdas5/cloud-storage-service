@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Google Cloud Storage Clone</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: white;
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 20px;
+    }
+
+    .top-bar {
+      margin: 20px;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      margin: 5px;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 15px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      background: #22c55e;
+      color: white;
+      margin: 5px;
+    }
+
+    .logout {
+      background: red;
+      float: right;
+      margin-right: 20px;
+    }
+
+    .file {
+      background: rgba(255,255,255,0.1);
+      margin: 15px auto;
+      padding: 15px;
+      width: 80%;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+<button class="logout" onclick="logout()">Logout</button>
+
+<h1>🚀 Google Cloud Storage Clone</h1>
+
+<div class="top-bar">
+  <input type="file" id="file">
+  <input type="text" id="folder" placeholder="Folder name">
+  <button onclick="uploadFile()">Upload</button>
+  <input type="text" id="search" placeholder="Search file" onkeyup="loadFiles()">
+</div>
+
+<h2>Your Files</h2>
+<div id="files"></div>
+
+<script>
+
+// 🔒 PROTECTED ROUTE
+if (!localStorage.getItem("token")) {
+  window.location.href = "login.html";
+}
+
+// 🔐 LOGOUT
+function logout() {
+  localStorage.removeItem("token");
+  window.location.href = "login.html";
+}
+
+// 📤 UPLOAD FILE
+async function uploadFile() {
+  const fileInput = document.getElementById("file");
+  const folder = document.getElementById("folder").value;
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+  formData.append("folder", folder);
+
+  await fetch("http://localhost:5000/files/upload", {
+    method: "POST",
+    headers: {
+      "Authorization": localStorage.getItem("token")
+    },
+    body: formData
+  });
+
+  alert("File Uploaded ✅");
+  loadFiles();
+}
+
+// 📂 LOAD FILES
+async function loadFiles() {
+  const search = document.getElementById("search").value;
+
+  const res = await fetch(`http://localhost:5000/files?search=${search}`, {
+    headers: {
+      "Authorization": localStorage.getItem("token")
+    }
+  });
+
+  const files = await res.json();
+
+  const fileDiv = document.getElementById("files");
+  fileDiv.innerHTML = "";
+
+  files.forEach(file => {
+    fileDiv.innerHTML += `
+      <div class="file">
+        <p><b>${file.originalname || "No Name"}</b> (${(file.size/1024).toFixed(2)} KB)</p>
+
+        <button onclick="previewFile('${file.path}')">Preview</button>
+        <button onclick="downloadFile('${file.path}')">Download</button>
+        <button onclick="deleteFile('${file._id}')">Delete</button>
+      </div>
+    `;
+  });
+}
+
+// 👁 PREVIEW
+function previewFile(path) {
+  window.open("http://localhost:5000/" + path);
+}
+
+// ⬇ DOWNLOAD
+function downloadFile(path) {
+  window.open("http://localhost:5000/" + path);
+}
+
+// ❌ DELETE
+async function deleteFile(id) {
+  await fetch("http://localhost:5000/files/" + id, {
+    method: "DELETE",
+    headers: {
+      "Authorization": localStorage.getItem("token")
+    }
+  });
+
+  alert("Deleted ❌");
+  loadFiles();
+}
+
+// 🔁 INITIAL LOAD
+loadFiles();
+
+</script>
+
+</body>
+</html>

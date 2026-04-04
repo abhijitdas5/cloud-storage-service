@@ -1,84 +1,49 @@
-const express = require("express")
-const router = express.Router()
-
-const File = require("../models/files")
-const multer = require("multer")
-const jwt = require("jsonwebtoken")
-const fs = require("fs")
-const path = require("path")
+const express = require("express");
+const router = express.Router();
+const multer = require("multer");
+const fs = require("fs");
+const File = require("../models/File");
 
 // storage
 const storage = multer.diskStorage({
-  destination: "uploads/",
+  destination: (req, file, cb) => cb(null, "uploads"),
   filename: (req, file, cb) => {
-    cb(null, Date.now() + "-" + file.originalname)
+    cb(null, Date.now() + "-" + file.originalname);
   }
-})
+});
 
-const upload = multer({ storage })
+const upload = multer({ storage });
 
-// ================= UPLOAD =================
-router.post("/", upload.single("file"), async (req, res) => {
+// upload
+router.post("/upload", upload.single("file"), async (req, res) => {
+  if (!req.file) return res.send("No file");
 
-  const token = req.headers.authorization
-  const decoded = jwt.verify(token, "secret123")
+  const newFile = new File({
+    filename: req.file.filename,
+    path: req.file.path,
+    folder: req.body.folder || "root"
+  });
 
-  if (!req.file) {
-    return res.json({ message: "No file uploaded ❌" })
-  }
+  await newFile.save();
+  res.send("Uploaded ✅");
+});
 
-  const file = new File({
-    name: req.file.filename,
-    size: req.file.size || 0,        // ✅ FIX
-    type: req.file.mimetype || "unknown", // ✅ FIX
-    userId: decoded.id
-  })
-
-  await file.save()
-
-  res.json({ message: "Uploaded ✅" })
-})
-
-// ================= GET FILES =================
+// get files
 router.get("/", async (req, res) => {
+  const files = await File.find();
+  res.json(files);
+});
 
-  const token = req.headers.authorization
-  const decoded = jwt.verify(token, "secret123")
+// delete
+router.delete("/:id", async (req, res) => {
+  const file = await File.findById(req.params.id);
 
-  const files = await File.find({ userId: decoded.id })
-  res.json(files)
-})
-
-// ================= SEARCH =================
-router.get("/search", async (req, res) => {
-
-  const token = req.headers.authorization
-  const decoded = jwt.verify(token, "secret123")
-
-  const query = req.query.q
-
-  const files = await File.find({
-    userId: decoded.id,
-    name: { $regex: query, $options: "i" }
-  })
-
-  res.json(files)
-})
-
-// ================= DELETE (by name) =================
-router.delete("/:name", async (req, res) => {
-
-  const filename = req.params.name
-
-  await File.deleteOne({ name: filename })
-
-  const filePath = path.join("uploads", filename)
-
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath)
+  if (file) {
+    fs.unlinkSync(file.path);
+    await file.deleteOne();
   }
 
-  res.json({ message: "Deleted ✅" })
-})
+  res.send("Deleted");
+});
 
-module.exports = router
+module.exports = router;
